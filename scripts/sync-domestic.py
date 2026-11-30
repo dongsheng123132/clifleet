@@ -177,7 +177,8 @@ D=/var/www/dl-root/download/clifleet
 sudo -n mkdir -p "$D"
 GH=https://github.com/dongsheng123132/clifleet/releases/download/{tag}
 for f in {names}; do
-  if sudo -n test -s "$D/$f"; then echo "skip $f"; continue; fi
+  # SHA256SUMS.txt 每个版本同名，必须覆盖更新，不能沿用上一版
+  if [ "$f" != "SHA256SUMS.txt" ] && sudo -n test -s "$D/$f"; then echo "skip $f"; continue; fi
   ok=0
   for base in "https://gh-proxy.com/$GH" "https://ghfast.top/$GH" "$GH"; do
     if curl -fsSL --max-time 300 --retry 1 -o "/tmp/$f" "$base/$f"; then ok=1; break; fi
