@@ -119,17 +119,25 @@ if (platform === "darwin") {
   const noLocale = { unset: ["LANG", "LC_ALL", "LC_CTYPE"] };
   const probe = 'echo "CF_LANG=[$LANG]"; ls -d /tmp/cf测试*';
   const utf8 = /CF_LANG=\[[A-Za-z_]+\.UTF-8\]/;
-  // 对照：不经 CliFleet 的裸 login zsh。若 profile 自己设了 LANG，下面两项就测不出 CliFleet 的效果
-  const ctl = run("/bin/zsh", ["-lc", 'echo "CF_LANG=[$LANG]"'], noLocale);
-  const profileSetsLang = !/CF_LANG=\[\]/.test(ctl.out);
-  console.log(`对照 · 裸 zsh（去掉 LANG/LC_*）: ${ctl.out.trim()}`);
-  if (profileSetsLang) {
-    console.log("⚠️ 本机 shell profile 自己设了 LANG，跳过「补 LANG」与「不覆盖用户 LANG」两项");
+  // 对照：不经 CliFleet 的当前用户真实 login shell（CI macOS runner 默认是 /bin/bash，不是 zsh）。
+  // 若 shell profile 自己设或覆写了 LANG，对应项就测不出 CliFleet 的效果，分别跳过避免误报。
+  const loginShell = process.env.SHELL && existsSync(process.env.SHELL) ? process.env.SHELL : "/bin/zsh";
+  const ctlEmpty = run(loginShell, ["-lc", 'echo "CF_LANG=[$LANG]"'], noLocale);
+  const ctlPreserve = run(loginShell, ["-lc", 'echo "CF_LANG=[$LANG]"'], { env: { LANG: "fr_FR.UTF-8" } });
+  const profileSetsEmptyLang = !/CF_LANG=\[\]/.test(ctlEmpty.out);
+  const profileOverwritesLang = !ctlPreserve.out.includes("CF_LANG=[fr_FR.UTF-8]");
+  console.log(`对照 · 裸 ${loginShell}（去掉 LANG/LC_*）: ${ctlEmpty.out.trim()}`);
+  if (profileSetsEmptyLang) {
+    console.log("⚠️ 本机 shell profile 在 LANG 为空时会自行设置，跳过「补 LANG」检查");
   } else {
     r = run(bin, ["--term-test", probe], noLocale);
     console.log(tail(r.out));
     check("去掉 LANG/LC_* 后补上 UTF-8 LANG", utf8.test(r.out));
     check("中文目录名原样显示", r.out.includes("cf测试 目录"));
+  }
+  if (profileOverwritesLang) {
+    console.log("⚠️ 本机 shell profile 会覆写已有 LANG，跳过「不覆盖用户 LANG」检查");
+  } else {
     r = run(bin, ["--term-test", 'echo "CF_LANG=[$LANG]"'], { env: { LANG: "fr_FR.UTF-8" } });
     check("用户自己设的 LANG 原样不动", r.out.includes("CF_LANG=[fr_FR.UTF-8]"), tail(r.out));
   }

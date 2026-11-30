@@ -61,10 +61,10 @@ jobs:
             bundles: nsis
           - id: macos-arm64
             os: macos-15
-            bundles: dmg
+            bundles: app,dmg
           - id: macos-x86_64
             os: macos-15-intel
-            bundles: dmg
+            bundles: app,dmg
           - id: linux-x86_64
             os: ubuntu-22.04
             bundles: appimage,deb
