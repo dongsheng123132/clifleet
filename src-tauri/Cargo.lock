@@ -349,7 +349,7 @@ dependencies = [
 
 [[package]]
 name = "clifleet"
-version = "0.6.1"
+version = "0.8.0"
 dependencies = [
  "arboard",
  "png 0.18.1",

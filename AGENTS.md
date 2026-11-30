@@ -96,7 +96,20 @@
 - 国内镜像同步用 `python3 scripts/sync-domestic.py`（Mac 可跑；旧的 ps1 只有 Windows 能跑）：
   默认同步页面（自动把 `/`、`/compare`、`/assets/` 重写成 `/clifleet/` 前缀，自检不过拒绝上传）；
   发版后加 `--release` 同步 version.json / SHA256SUMS / 安装包，顺序是「二进制 → version.json → 页面」。
-- 成熟度清单 `docs/MATURITY.md`；首发推广包 `docs/PROMOTION.md`（被 .gitignore，仅本地）。
+- 成熟度清单 `docs/MATURITY.md`；优化路线图与落地记录 `docs/OPTIMIZATION.md`；首发推广包 `docs/PROMOTION.md`（被 .gitignore，仅本地）。
+
+## v0.8.0 信任与体验收口（2026-11-30）
+
+- **便携无痕收口**：
+  - 新增 `src-tauri/src/prefs.rs` + `src/clifleet/prefs.ts`：5 份前端偏好（语言、侧栏折叠/排序、字号、快捷词、标签布局）全部从 `localStorage` 迁移到 `app_home()/prefs.json`（原子写盘 + 启动防超时覆写）；安装版与 macOS 首次启动自动迁移并清除旧 key；Windows/Linux 便携版因已切到独立 `webview-data/`，不再接触宿主机旧目录（0.7 老便携用户若曾留在宿主机可手动删 `%LOCALAPPDATA%\org.clifleet.app`）。
+  - `tauri.conf.json` 主窗口设为 `"create": false`，在 `lib.rs::setup` 用 `WebviewWindowBuilder::from_config` 建窗；便携模式（Windows/Linux）通过 `.data_directory(portable_webview_dir())` 重定向到 `portable-data/webview-data/`。
+  - 剪贴板贴图便携模式落 `portable-data/tmp-paste/`，退出时 `cleanup_on_exit` 清掉本进程 `image-<pid>-*.png` 并在便携模式下回收空目录。
+- **CI 硬门禁**：`release.yml` 四平台构建前跑 `cargo test --locked`，`tauri build` 透传 `-- --locked`，`selftest.mjs` 移除 `continue-on-error: true`。
+- **终端四小件 + 单活跃 WebGL 租借**：
+  - `term.rs::term_open` 新增 `on_exit` Channel 上报 PTY EOF / 退出码；`useTermGroup.ts` 接入 OSC 标题（`onTitleChange`）、退出态+一键重开、`@xterm/addon-search`（macOS `⌘F` / Win&Linux `Ctrl+Shift+F`）、`@xterm/addon-web-links`（走 `open_url` 白名单）。
+  - 全局单活跃 WebGL 租借：任意时刻全应用最多 1 个可见激活终端持有 `WebglAddon`，切出/隐藏即 `dispose()`。
+- **项目搜索 + 最近使用 + 手动检查更新**：`tasks.rs` 新增 `touch_task`；`update.rs` 新增 `check_update`（纯手工触发，复用系统 `curl`，国内 `version.json` 优先回退 GitHub API）；`SessionList.tsx` 接入搜索过滤、排序切换与点击版本号检查更新。
+- **站点与口径**：`site/compare.html` 补 T3 Code 对比列；全站与 README 按平台标注真实体积（macOS/Win ~2–3 MB，Linux AppImage ~80 MB）。
 
 ## 常用命令
 

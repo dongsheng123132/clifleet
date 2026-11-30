@@ -67,10 +67,12 @@ test("linux：Ctrl+Shift+C/V 复制粘贴，纯 Ctrl+C/V 进 PTY", () => {
 
 // —— 应用级标签快捷键（appKeyAction）——
 
-test("appKeyAction · macos：Cmd 管标签，Ctrl/Cmd+C 不抢", () => {
+test("appKeyAction · macos：Cmd 管标签与搜索，Ctrl/Cmd+C 不抢", () => {
   const os = "macos";
   assert.equal(appKeyAction(cmd("t"), os), "newTab");
   assert.equal(appKeyAction(cmd("w"), os), "closeTab");
+  assert.equal(appKeyAction(cmd("f"), os), "find");
+  assert.equal(appKeyAction(cmd("f", { shiftKey: true }), os), null, "Cmd+Shift+F 不抢");
   // Cmd+Shift+[ / ]：美式键盘 key 是 { / }，两种都认
   assert.equal(appKeyAction(cmd("[", { shiftKey: true }), os), "prevTab");
   assert.equal(appKeyAction(cmd("{", { shiftKey: true }), os), "prevTab");
@@ -81,6 +83,7 @@ test("appKeyAction · macos：Cmd 管标签，Ctrl/Cmd+C 不抢", () => {
   // 回归：不能抢终端/系统的键
   assert.equal(appKeyAction(ctrl("t"), os), null, "mac Ctrl+T 必须进 PTY");
   assert.equal(appKeyAction(ctrl("w"), os), null, "mac Ctrl+W 必须进 PTY");
+  assert.equal(appKeyAction(ctrl("f"), os), null, "mac Ctrl+F 必须进 PTY");
   assert.equal(appKeyAction(cmd("c"), os), null, "Cmd+C 是复制");
   assert.equal(appKeyAction(cmd("v"), os), null, "Cmd+V 是粘贴");
   assert.equal(appKeyAction(cmd("t", { altKey: true }), os), null);
@@ -88,10 +91,11 @@ test("appKeyAction · macos：Cmd 管标签，Ctrl/Cmd+C 不抢", () => {
   assert.equal(appKeyAction(key("t"), os), null);
 });
 
-test("appKeyAction · windows：Ctrl+Shift 管标签，Ctrl+T/W 仍进 PTY", () => {
+test("appKeyAction · windows：Ctrl+Shift 管标签与搜索，Ctrl+T/W/F 仍进 PTY", () => {
   const os = "windows";
   assert.equal(appKeyAction(ctrl("T", { shiftKey: true }), os), "newTab");
   assert.equal(appKeyAction(ctrl("W", { shiftKey: true }), os), "closeTab");
+  assert.equal(appKeyAction(ctrl("F", { shiftKey: true }), os), "find");
   assert.equal(appKeyAction(ctrl("Tab"), os), "nextTab");
   assert.equal(appKeyAction(ctrl("Tab", { shiftKey: true }), os), "prevTab");
   assert.equal(appKeyAction(ctrl("1"), os), "tab1");
@@ -99,6 +103,7 @@ test("appKeyAction · windows：Ctrl+Shift 管标签，Ctrl+T/W 仍进 PTY", () 
   // 回归：窄规则 —— 这些必须原样进 PTY
   assert.equal(appKeyAction(ctrl("t"), os), null, "Ctrl+T 不能被抢");
   assert.equal(appKeyAction(ctrl("w"), os), null, "Ctrl+W（删词）不能被抢");
+  assert.equal(appKeyAction(ctrl("f"), os), null, "Ctrl+F（readline/vim）不能被抢");
   assert.equal(appKeyAction(ctrl("C", { shiftKey: true }), os), null, "Ctrl+Shift+C 是复制");
   assert.equal(appKeyAction(ctrl("V", { shiftKey: true }), os), null, "Ctrl+Shift+V 是粘贴");
   assert.equal(appKeyAction(ctrl("c"), os), null);
@@ -106,15 +111,17 @@ test("appKeyAction · windows：Ctrl+Shift 管标签，Ctrl+T/W 仍进 PTY", () 
   assert.equal(appKeyAction(key("Tab"), os), null);
 });
 
-test("appKeyAction · linux：Ctrl+Shift 管标签，纯 Ctrl 不进应用层", () => {
+test("appKeyAction · linux：Ctrl+Shift 管标签与搜索，纯 Ctrl 不进应用层", () => {
   const os = "linux";
   assert.equal(appKeyAction(ctrl("T", { shiftKey: true }), os), "newTab");
   assert.equal(appKeyAction(ctrl("W", { shiftKey: true }), os), "closeTab");
+  assert.equal(appKeyAction(ctrl("F", { shiftKey: true }), os), "find");
   assert.equal(appKeyAction(ctrl("Tab"), os), "nextTab");
   assert.equal(appKeyAction(ctrl("Tab", { shiftKey: true }), os), "prevTab");
   assert.equal(appKeyAction(ctrl("1"), os), "tab1");
   assert.equal(appKeyAction(ctrl("t"), os), null);
   assert.equal(appKeyAction(ctrl("w"), os), null);
+  assert.equal(appKeyAction(ctrl("f"), os), null, "Linux Ctrl+F 必须进 PTY");
   assert.equal(appKeyAction(ctrl("C", { shiftKey: true }), os), null, "Linux Ctrl+Shift+C 是复制");
   assert.equal(appKeyAction(ctrl("c"), os), null, "Ctrl+C 是中断");
   assert.equal(appKeyAction(cmd("t"), os), null, "Super+T 不归应用管");

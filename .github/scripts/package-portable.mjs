@@ -36,7 +36,7 @@ writeFileSync(
 );
 writeFileSync(
   join(stage, "portable-data", "README.txt"),
-  "CliFleet 的便携数据目录。\r\n\r\n首次启动后，项目列表会保存在这里（tasks.json）。请勿把包含个人数据的此目录再次打包或分享。\r\n",
+  "CliFleet 的便携数据目录。\r\n\r\n首次启动后，项目列表（tasks.json）、偏好设置（prefs.json）与 WebView 缓存（webview-data）都会保存在这里，不在宿主机留痕。请勿把包含个人数据的此目录再次打包或分享。\r\n",
   "utf8",
 );
 

@@ -36,21 +36,25 @@ CliFleet 是一个极简的「基于文件夹的 CLI 工作台」：选一个项
 
 现在的 agent 终端（cmux、CliDeck、Warp、官方 Codex app）大多把 agent、编辑器或网页面板一起打包，其中好几个还得装 Node、开浏览器标签、起一个本地服务。CliFleet 反过来做：**它只是一层壳**。
 
-- **底下什么都不用装。** 单个原生二进制（Tauri 2，约 3 MB，复用系统 WebView）。不需要 Node 运行时，不起后台服务，不开 `localhost:4000` 的页面。
-- **天生便携。** 数据放 exe 旁边的 `portable-data/`，整个文件夹拷进 U 盘就能走——免管理员权限、免安装包、不在共用机器上留痕。
-- **绝不碰你的配置。** 无遥测、不注入环境变量、不改写 `~/.claude` 或你的 CLI 配置。你的 agent 甚至不知道它在。
+- **底下什么都不用装。** 单个原生二进制（Tauri 2，macOS / Windows 约 2–3 MB 复用系统 WebView；Linux AppImage 约 80 MB）。不需要 Node 运行时，不起后台服务，不开 `localhost:4000` 的页面。
+- **真正无痕便携。** 把 `portable-data/` 放 exe 旁边，任务列表、偏好设置（`prefs.json`）、WebView 缓存（Windows/Linux）与临时贴图全留在 U 盘里——免管理员权限、免安装包、退出自动清理临时图，宿主机不留痕。
+- **绝不碰你的配置。** 无遥测、不注入模型/代理变量、不改写 `~/.claude` 或你的 CLI 配置。你的 agent 甚至不知道它在。
 
-如果你要的是内置编排——agent 之间自动交接、手机远程、成本看板——CliDeck、Conductor 已经做得更好。CliFleet 只给你那个窗口，然后从你眼前消失。
+如果你要的是内置编排——多子代理分工、结构化 diff、可选 worktree、PR 流程——T3 Code、CliDeck 或 Conductor 已经做得更好。CliFleet 只给你那个窗口，然后从你眼前消失。
+
+横向对比（cmux / T3 Code / Conductor / Claude Squad / Emdash），包含 CliFleet 刻意不做的地方：**[/compare](https://clifleet.vercel.app/compare?lang=zh)**。
 
 ## 特性
 
-- **🗂️ 基于文件夹的项目** —— 左侧一文件夹一项目；点路径即复制，也可一键在资源管理器中打开。
-- **🖥️ 真·多终端标签** —— 每个标签是真 PTY（`portable_pty`）+ xterm.js **WebGL** 渲染，TUI 高频重绘也顺滑。切标签/切项目进程照跑；关终端**杀整棵进程树**，不留 `pwsh`/`claude` 孤儿。
+- **🗂️ 基于文件夹的项目 + 即时搜索** —— 左侧一文件夹一项目，支持按名称或路径实时过滤（`Enter` 直达、`Esc` 清空）以及「默认置顶 / 最近使用」排序切换；点路径即复制，也可一键在资源管理器中打开。
+- **🖥️ 真·多终端标签（单活跃 WebGL 租借）** —— 每个标签是真 PTY（`portable_pty`）+ xterm.js 渲染，全应用同时仅当前可见激活标签持有 **WebGL**（切走即释放，防多标签 `contextlost`）。切标签/切项目进程照跑；关终端**杀整棵进程树**，不留 `pwsh`/`claude` 孤儿。
+- **🔎 终端四小件** —— **OSC 窗口标题**自动同步标签名；**退出态与一键重开**（shell 退出后标灰，按 `Enter` 或点重开原地复活）；**终端内搜索**（macOS `⌘F` / Win&Linux `Ctrl+Shift+F`，不抢纯 `Ctrl+F`）；**可点 `http(s)` 链接**直接唤起系统浏览器。
+- **🔔 未读与响铃提醒** —— 后台标签有新输出亮蓝点、终端响铃亮红点并在窗口失焦时提醒（Dock 弹跳 / 任务栏闪烁），切过去自动清除。
+- **🧷 记住标签布局 + 快捷键不抢 shell** —— 每个项目重启自动恢复标签数与激活页（上限 8，存 `prefs.json`）；macOS `⌘T/W/F/1…9`、Win/Linux `Ctrl+Shift+T/W/F`、`Ctrl+Tab/1…9`，把 `Ctrl+T/W/F` 留给 shell。
 - **⚡ 和你的 CLI 无缝配合** —— PATH 兜底目录（npm 全局、`~/bin`、homebrew…）**只追加不前置**，你优先装的 CLI 永远优先。`claude` / `codex` 直接能跑。
 - **⌨️ 真正好用的终端** —— 有选区 Ctrl+C 复制、Ctrl+V / Shift+Insert / 右键粘贴、选中即复制、字号可调（`Ctrl ±`）、拖文件/文件夹插入路径、软重置（`Ctrl+Shift+R`）一键清掉 TUI 崩溃残留（鼠标乱码、花屏、光标丢失），不碰 shell。
-- **🚀 自定义快捷词** —— 一键启动常用 CLI；可增删改（本地保存）。
-- **🫳 拖放落路径** —— 把文件/图片/文件夹拖进终端，真实路径自动敲进命令行。
-- **🪶 极轻量** —— 约 3 MB（Rust 体积优先：`opt-level=z` + LTO + strip），复用系统 WebView（不带 Chromium）。数据跟程序走（`portable-data/`）或留在 `~/.clifleet`。
+- **🚀 自定义快捷词 + 手动查更新** —— 一键启动常用 CLI（可增删）；点击左下角版本号手动检查新版本（零后台静默联网）。
+- **🪶 极轻量** —— macOS / Windows 约 2–3 MB（Rust 体积优先：`opt-level=z` + LTO + strip；Linux AppImage 约 80 MB）。数据跟程序走（`portable-data/`）或留在 `~/.clifleet`。
 
 ## 安装
 
@@ -148,7 +152,9 @@ cargo run -- --term-kill-test               # 关闭时进程树清理
 数据根（优先级）：`CLIFLEET_HOME` 环境变量 → exe 旁 `portable-data/`（绿色包/U 盘）→ `~/.clifleet`。
 
 - `<数据根>/tasks.json` —— 项目列表
+- `<数据根>/prefs.json` —— 偏好设置（语言、侧栏状态、字号、快捷词、项目标签布局）
 - `<数据根>/logs/clifleet.jsonl` —— 本地 bug 日志（纯本地，绝不上传）
+- `<数据根>/webview-data/` 与 `tmp-paste/` —— 仅便携模式（Windows/Linux WebView 缓存与退出即清的临时贴图）
 
 从 v0.5（原名 OpenCodex）升级？旧的 `~/.opencodex` 目录和 `OPENCODEX_HOME` 变量仍然兼容：首次启动会把 `~/.opencodex` 整体改名为 `~/.clifleet`，项目列表不丢。
 

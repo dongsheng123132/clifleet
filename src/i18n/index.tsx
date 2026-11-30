@@ -5,26 +5,21 @@
  * 渲染时 `t("English text")` 包一层；中文放中央字典 `zh.ts`（`{英文: 中文}`）。
  * 未翻译的串自动回退英文 —— 永不空白/崩，可增量翻译。
  * 自研 ~50 行，不引 react-i18next（守体积红线）。
- * 默认跟随系统语言（zh* → 中文，其余 → 英文），localStorage 记住用户选择，跨会话保留。
+ * 默认跟随系统语言（zh* → 中文，其余 → 英文），通过 Rust `prefs.json` 记住用户选择。
  *
  * 用法：组件内 `const { t, lang, setLang } = useI18n();` 然后 `{t("New chat")}`。
  * 插值：`t("Imported {n} sessions", { n: 3 })` —— 占位符 `{name}` 由 vars 替换。
  */
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { getPrefs, subscribePrefs, updatePrefs } from "../clifleet/prefs";
 import { ZH } from "./zh";
 
 export type Lang = "zh" | "en";
 
-const STORE_KEY = "clifleet.lang";
-
 /** 读持久化的语言选择；没有则跟随系统（zh* → 中文）。 */
 function detectDefault(): Lang {
-  try {
-    const saved = localStorage.getItem(STORE_KEY);
-    if (saved === "zh" || saved === "en") return saved;
-  } catch {
-    /* localStorage 不可用时静默回退 */
-  }
+  const saved = getPrefs().lang;
+  if (saved === "zh" || saved === "en") return saved;
   try {
     return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
   } catch {
@@ -50,13 +45,18 @@ const I18nCtx = createContext<Ctx | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(detectDefault);
 
+  // 若 prefs.json 慢盘迟到，同步更新语言状态
+  useEffect(() => {
+    return subscribePrefs((p) => {
+      if (p.lang === "zh" || p.lang === "en") setLangState(p.lang);
+    });
+  }, []);
+
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
-    try {
-      localStorage.setItem(STORE_KEY, l);
-    } catch {
-      /* ignore */
-    }
+    updatePrefs((draft) => {
+      draft.lang = l;
+    });
     try {
       document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
     } catch {

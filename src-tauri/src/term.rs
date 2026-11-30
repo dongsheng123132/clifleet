@@ -649,12 +649,14 @@ pub fn headless_kill_test() -> (String, bool) {
     (report, pass)
 }
 
-/// 起一个 PTY 会话。返回 session_id；输出通过 `on_data` Channel 流回前端。
+/// 起一个 PTY 会话。返回 session_id；输出通过 `on_data` Channel 流回前端，
+/// 进程自主退出（EOF）时通过 `on_exit` 通知前端退出码（用户手动 `term_close` 不触发）。
 #[tauri::command]
 pub async fn term_open(
     cols: u16,
     rows: u16,
     on_data: Channel<Vec<u8>>,
+    on_exit: Channel<Option<i32>>,
     cwd: Option<String>,
 ) -> Result<String, String> {
     let pty_system = native_pty_system();
@@ -689,7 +691,20 @@ pub async fn term_open(
 
     let id = next_id();
 
-    // reader 线程：PTY 输出 → Channel（零 unwrap，panic=abort 安全）
+    // 先入表再起 reader 线程，杜绝超快退出时 reader 先于 insert 查不到会话的竞态。
+    if let Ok(mut map) = sessions().lock() {
+        map.insert(
+            id.clone(),
+            PtySession {
+                master: pair.master,
+                writer,
+                child,
+            },
+        );
+    }
+
+    let id_for_reader = id.clone();
+    // reader 线程：PTY 输出 → Channel；EOF 时清理已退会话并通知前端（零 unwrap，panic=abort 安全）
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
         loop {
@@ -703,18 +718,33 @@ pub async fn term_open(
                 Err(_) => break,
             }
         }
+        // 若会话仍在 map 里，说明不是用户主动 term_close，而是 shell/进程自己退出了。
+        let exited = match sessions().lock() {
+            Ok(mut map) => map.remove(&id_for_reader),
+            Err(p) => p.into_inner().remove(&id_for_reader),
+        };
+        if let Some(mut s) = exited {
+            let mut exit_code: Option<i32> = None;
+            let mut reaped = false;
+            let start = std::time::Instant::now();
+            while start.elapsed() < std::time::Duration::from_millis(500) {
+                match s.child.try_wait() {
+                    Ok(Some(status)) => {
+                        exit_code = Some(status.exit_code() as i32);
+                        reaped = true;
+                        break;
+                    }
+                    Ok(None) => std::thread::sleep(std::time::Duration::from_millis(15)),
+                    Err(_) => break,
+                }
+            }
+            // 若 PTY 已 EOF 但子进程 500ms 仍未退，收掉整棵进程树，避免脱离 map 后变孤儿。
+            if !reaped {
+                shutdown_sessions(vec![s]);
+            }
+            let _ = on_exit.send(exit_code);
+        }
     });
-
-    if let Ok(mut map) = sessions().lock() {
-        map.insert(
-            id.clone(),
-            PtySession {
-                master: pair.master,
-                writer,
-                child,
-            },
-        );
-    }
 
     Ok(id)
 }

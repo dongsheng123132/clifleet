@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>CliFleet vs cmux, Conductor, Claude Squad, Emdash — which AI terminal?</title>
-<meta name="description" content="An honest side-by-side of AI coding terminals: CliFleet, cmux, Conductor, Claude Squad and Emdash. Platforms, size, orchestration, remote access, licensing — and where CliFleet loses." />
+<title>CliFleet vs cmux, T3 Code, Conductor, Claude Squad, Emdash — which AI terminal?</title>
+<meta name="description" content="An honest side-by-side of AI coding terminals and orchestrators: CliFleet, cmux, T3 Code, Conductor, Claude Squad and Emdash. Platforms, size, orchestration, remote access, licensing — and where CliFleet loses." />
 <link rel="canonical" href="https://clifleet.vercel.app/compare" />
 <link rel="alternate" hreflang="en" href="https://clifleet.vercel.app/compare?lang=en" />
 <link rel="alternate" hreflang="zh-CN" href="https://clifleet.vercel.app/compare?lang=zh" />
@@ -68,7 +68,7 @@
       "name": "Can I run CliFleet from a USB stick?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Data travels with the exe: no installation, no admin rights, and nothing left behind on the host machine."
+        "text": "Yes. Tasks, preferences (prefs.json), WebView data (Windows/Linux) and temporary paste images all stay inside portable-data/ next to the binary — no install, no admin rights, and cleaned up on exit."
       }
     },
     {
@@ -76,7 +76,7 @@
       "name": "Does CliFleet need Node or a local server?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. It is one ~3 MB native binary reusing the system WebView, with no Node runtime and no background service."
+        "text": "No. macOS and Windows builds are ~2–3 MB native binaries reusing the system WebView (Linux AppImage is ~80 MB with bundled libraries), with no Node runtime and no background service."
       }
     },
     {
@@ -128,8 +128,8 @@
       <span class="zh">AI 编程终端，到底该用哪一个？</span>
     </h1>
     <p class="mt-4 text-[15px] leading-7 text-muted max-w-2xl">
-      <span class="en">cmux, Conductor, Claude Squad, Emdash and CliFleet look similar in a screenshot and behave very differently over a full working day. This page breaks down the actual trade-offs — and it also lists the places where CliFleet is the weaker choice.</span>
-      <span class="zh">cmux、Conductor、Claude Squad、Emdash 和 CliFleet 在截图里看着差不多，真用一天完全是另一回事。下面按实际取舍拆开讲，也包括 CliFleet 输的地方。</span>
+      <span class="en">cmux, T3 Code, Conductor, Claude Squad, Emdash and CliFleet look similar in a screenshot and behave very differently over a full working day. This page breaks down the actual trade-offs — and it also lists the places where CliFleet is the weaker choice.</span>
+      <span class="zh">cmux、T3 Code、Conductor、Claude Squad、Emdash 和 CliFleet 在截图里看着差不多，真用一天完全是另一回事。下面按实际取舍拆开讲，也包括 CliFleet 输的地方。</span>
     </p>
   </section>
 
@@ -141,18 +141,22 @@
       </h2>
       <ul class="mt-5 grid gap-3 sm:grid-cols-2 text-[13px] leading-6">
         <li class="rounded-xl border border-line p-4">
-          <span class="en"><strong class="text-ink">Windows / USB stick / one window only</strong> → CliFleet. Real terminals in tabs, nothing else.</span>
-          <span class="zh"><strong class="text-ink">Windows / U 盘 / 只要一个窗口</strong> → CliFleet。标签页里全是真终端，没有别的。</span>
+          <span class="en"><strong class="text-ink">Windows / USB stick / one window only</strong> → CliFleet. Real terminals in tabs, zero protocol lock-in, nothing left on the host.</span>
+          <span class="zh"><strong class="text-ink">Windows / U 盘 / 只要一个窗口</strong> → CliFleet。标签页里全是真终端，零协议维护税，宿主机不留痕。</span>
+        </li>
+        <li class="rounded-xl border border-line p-4">
+          <span class="en"><strong class="text-ink">Multi-agent orchestration, structured diffs, subagents &amp; PR flow</strong> → T3 Code. Parses CLI protocols into threads, tool cards and optional worktrees.</span>
+          <span class="zh"><strong class="text-ink">多代理编排、结构化 diff、子代理与 PR 流程</strong> → T3 Code。走 CLI 协议解析成线程、工具卡片与可选 worktree。</span>
         </li>
         <li class="rounded-xl border border-line p-4">
           <span class="en"><strong class="text-ink">macOS native, notification ring, split panes</strong> → cmux. Built for keeping an eye on several agents at once.</span>
           <span class="zh"><strong class="text-ink">macOS 原生、通知环、分屏</strong> → cmux。就是为了一眼盯住好几个 agent 做的。</span>
         </li>
         <li class="rounded-xl border border-line p-4">
-          <span class="en"><strong class="text-ink">Orchestration, diffs, PR review, cloud sandbox</strong> → Conductor or Emdash. They manage the work, not just the window.</span>
-          <span class="zh"><strong class="text-ink">编排、diff、PR review、云沙箱</strong> → Conductor 或 Emdash。它们管的是活，不只是窗口。</span>
+          <span class="en"><strong class="text-ink">Cloud sandbox / SSH-first workbench</strong> → Conductor or Emdash. They manage remote workspaces, not just the local window.</span>
+          <span class="zh"><strong class="text-ink">云沙箱 / SSH 优先工作台</strong> → Conductor 或 Emdash。它们管的是远端工作区，不只是本地窗口。</span>
         </li>
-        <li class="rounded-xl border border-line p-4">
+        <li class="rounded-xl border border-line p-4 sm:col-span-2">
           <span class="en"><strong class="text-ink">Terminal TUI + tmux + worktrees</strong> → Claude Squad. Stays inside the shell you already live in.</span>
           <span class="zh"><strong class="text-ink">终端 TUI + tmux + worktree</strong> → Claude Squad。不离开你本来就在用的 shell。</span>
         </li>
@@ -172,13 +176,14 @@
       </p>
 
       <div class="mt-6 overflow-x-auto">
-        <table class="w-full min-w-[860px] text-[13px] border-collapse">
+        <table class="w-full min-w-[980px] text-[13px] border-collapse">
           <thead>
             <tr class="text-left text-muted border-b border-line">
               <th class="py-2 pr-4 font-medium">
                 <span class="en">Dimension</span><span class="zh">维度</span>
               </th>
               <th class="py-2 px-3 font-semibold text-ink">CliFleet</th>
+              <th class="py-2 px-3 font-medium">T3 Code</th>
               <th class="py-2 px-3 font-medium">cmux</th>
               <th class="py-2 px-3 font-medium">Conductor</th>
               <th class="py-2 px-3 font-medium">Claude Squad</th>
@@ -188,7 +193,8 @@
           <tbody class="align-top">
             <tr class="border-b border-line bg-white">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">What it is</span><span class="zh">定位</span></td>
-              <td class="py-3 px-3"><span class="en">Minimal window: folders + real terminals</span><span class="zh">极简窗口：文件夹 + 真终端</span></td>
+              <td class="py-3 px-3"><span class="en">Minimal shell: folders + real PTY tabs</span><span class="zh">极简壳：文件夹 + 真 PTY 标签</span></td>
+              <td class="py-3 px-3"><span class="en">Agent client &amp; orchestrator (threads, diffs, subagents)</span><span class="zh">Agent 客户端与编排台（线程、diff、子代理）</span></td>
               <td class="py-3 px-3"><span class="en">macOS terminal, built around attention management</span><span class="zh">macOS 终端，主打注意力管理</span></td>
               <td class="py-3 px-3"><span class="en">Agent workbench with review and cloud</span><span class="zh">带 review 和云的 agent 工作台</span></td>
               <td class="py-3 px-3"><span class="en">Terminal TUI + worktrees</span><span class="zh">终端 TUI + worktree</span></td>
@@ -197,6 +203,7 @@
             <tr class="border-b border-line">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">Platforms</span><span class="zh">平台</span></td>
               <td class="py-3 px-3">Windows · macOS · Linux</td>
+              <td class="py-3 px-3">macOS · Windows · Linux</td>
               <td class="py-3 px-3">macOS</td>
               <td class="py-3 px-3">macOS</td>
               <td class="py-3 px-3">macOS · Linux</td>
@@ -204,7 +211,8 @@
             </tr>
             <tr class="border-b border-line bg-white">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">Size / runtime</span><span class="zh">体积 / 运行时</span></td>
-              <td class="py-3 px-3"><span class="en">~3 MB native, system WebView</span><span class="zh">约 3 MB 原生，复用系统 WebView</span></td>
+              <td class="py-3 px-3"><span class="en">macOS / Win ~2–3 MB (system WebView); Linux AppImage ~80 MB</span><span class="zh">macOS / Win 约 2–3 MB（系统 WebView）；Linux AppImage 约 80 MB</span></td>
+              <td class="py-3 px-3"><span class="en">Electron (~550 MB) + bundled Node</span><span class="zh">Electron（约 550 MB）+ 内置 Node</span></td>
               <td class="py-3 px-3"><span class="en">Native (Ghostty)</span><span class="zh">原生（Ghostty）</span></td>
               <td class="py-3 px-3"><span class="en">Native macOS</span><span class="zh">原生 macOS</span></td>
               <td class="py-3 px-3">tmux + CLI</td>
@@ -213,6 +221,7 @@
             <tr class="border-b border-line">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">Worktrees / orchestration</span><span class="zh">worktree / 编排</span></td>
               <td class="py-3 px-3"><span class="en">None, on purpose</span><span class="zh">不做（刻意）</span></td>
+              <td class="py-3 px-3"><span class="en">Optional worktrees, subagents, diffs, PR flow</span><span class="zh">可选 worktree、子代理、diff、PR 流程</span></td>
               <td class="py-3 px-3"><span class="en">Split panes + socket API</span><span class="zh">分屏 + socket API</span></td>
               <td class="py-3 px-3"><span class="en">Worktrees, diffs, PR review</span><span class="zh">worktree、diff、PR review</span></td>
               <td class="py-3 px-3"><span class="en">One worktree per task</span><span class="zh">每任务一个 worktree</span></td>
@@ -221,6 +230,7 @@
             <tr class="border-b border-line bg-white">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">Remote / mobile</span><span class="zh">远程 / 手机</span></td>
               <td class="py-3 px-3"><span class="en">None — ssh yourself inside the terminal</span><span class="zh">无（终端里自己 ssh）</span></td>
+              <td class="py-3 px-3"><span class="en">Linked environments &amp; pairing</span><span class="zh">远端环境与设备配对</span></td>
               <td class="py-3 px-3"><span class="en">SSH + iOS (Pro)</span><span class="zh">SSH + iOS（Pro）</span></td>
               <td class="py-3 px-3"><span class="en">Cloud sandbox + mobile</span><span class="zh">云沙箱 + 手机</span></td>
               <td class="py-3 px-3"><span class="en">Local only</span><span class="zh">仅本地</span></td>
@@ -229,6 +239,7 @@
             <tr class="border-b border-line">
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">License / price</span><span class="zh">许可 / 价格</span></td>
               <td class="py-3 px-3"><span class="en">MIT · free</span><span class="zh">MIT · 免费</span></td>
+              <td class="py-3 px-3"><span class="en">Open source (Beta) · free</span><span class="zh">开源（Beta）· 免费</span></td>
               <td class="py-3 px-3"><span class="en">GPL-3.0 open core · Pro $50/mo</span><span class="zh">GPL-3.0 开源核 · Pro $50/月</span></td>
               <td class="py-3 px-3"><span class="en">Closed source · local free, Pro $50/mo</span><span class="zh">闭源 · 本地免费，Pro $50/月</span></td>
               <td class="py-3 px-3"><span class="en">AGPL-3.0 · free</span><span class="zh">AGPL-3.0 · 免费</span></td>
@@ -236,7 +247,8 @@
             </tr>
             <tr>
               <td class="py-3 pr-4 font-medium text-ink"><span class="en">Touches your CLI config?</span><span class="zh">动你的 CLI 配置吗</span></td>
-              <td class="py-3 px-3"><span class="en">Never</span><span class="zh">从不</span></td>
+              <td class="py-3 px-3"><span class="en">Never (no model/proxy injection)</span><span class="zh">从不（不注入模型/代理）</span></td>
+              <td class="py-3 px-3"><span class="en">Drives CLIs via protocol &amp; provider catalog</span><span class="zh">按结构化协议与模型目录驱动</span></td>
               <td class="py-3 px-3"><span class="en">Has its own settings</span><span class="zh">有自己的设置</span></td>
               <td class="py-3 px-3"><span class="en">Hosts its own agent</span><span class="zh">自己托管 agent</span></td>
               <td class="py-3 px-3">profile</td>
@@ -343,8 +355,8 @@
             <span class="zh">能从 U 盘直接跑吗？</span>
           </h3>
           <p class="mt-2 text-[13px] leading-6 text-muted">
-            <span class="en">Yes. Your data travels with the exe: no install, no admin rights, and nothing left behind on the host machine.</span>
-            <span class="zh">可以。数据跟着 exe 走，不用安装、不要管理员权限，拔掉盘之后主机上也不留东西。</span>
+            <span class="en">Yes. Tasks, preferences (prefs.json), WebView data (Windows/Linux) and temporary paste images all stay inside <code class="font-mono text-[12px]">portable-data/</code> next to the binary — no install, no admin rights, and cleaned up on exit.</span>
+            <span class="zh">可以。任务列表、偏好设置（prefs.json）、WebView 缓存（Windows/Linux）和临时贴图全落在程序旁的 <code class="font-mono text-[12px]">portable-data/</code> 里，退出自动清理，拔盘不留痕。</span>
           </p>
         </div>
         <div class="rounded-xl border border-line bg-white p-5">
@@ -353,8 +365,8 @@
             <span class="zh">需要 Node 或本地服务吗？</span>
           </h3>
           <p class="mt-2 text-[13px] leading-6 text-muted">
-            <span class="en">No. It is one ~3 MB native binary that reuses the system WebView. No Node runtime, no background service, no port to open.</span>
-            <span class="zh">不需要。一个约 3 MB 的原生程序，复用系统 WebView；没有 Node 运行时，没有后台服务，也不用开端口。</span>
+            <span class="en">No. macOS and Windows builds are ~2–3 MB native binaries reusing the system WebView (Linux AppImage is ~80 MB with bundled libraries). No Node runtime, no background service, no port to open.</span>
+            <span class="zh">不需要。macOS / Windows 原生包约 2–3 MB，复用系统 WebView（Linux AppImage 含打包库约 80 MB）；没有 Node 运行时，没有后台服务，也不用开端口。</span>
           </p>
         </div>
         <div class="rounded-xl border border-line bg-white p-5">
@@ -436,14 +448,14 @@
     html.setAttribute("lang", lang === "zh" ? "zh-CN" : "en");
     btn.textContent = lang === "zh" ? "EN" : "中文";
     var t = {
-      en: "CliFleet vs cmux, Conductor, Claude Squad, Emdash — which AI terminal?",
-      zh: "CliFleet vs cmux / Conductor / Claude Squad / Emdash —— AI 编程终端该选哪个？"
+      en: "CliFleet vs cmux, T3 Code, Conductor, Claude Squad, Emdash — which AI terminal?",
+      zh: "CliFleet vs cmux / T3 Code / Conductor / Claude Squad / Emdash —— AI 编程终端该选哪个？"
     };
     document.title = t[lang];
     document.querySelector('meta[name="description"]').setAttribute("content",
       lang === "zh"
-        ? "AI 编程终端横向对比：CliFleet、cmux、Conductor、Claude Squad、Emdash。平台、体积、编排、远程访问、许可与价格，也写明 CliFleet 落后的地方。"
-        : "An honest side-by-side of AI coding terminals: CliFleet, cmux, Conductor, Claude Squad and Emdash. Platforms, size, orchestration, remote access, licensing — and where CliFleet loses."
+        ? "AI 编程终端与编排台横向对比：CliFleet、cmux、T3 Code、Conductor、Claude Squad、Emdash。平台、体积、编排、远程访问、许可与价格，也写明 CliFleet 落后的地方。"
+        : "An honest side-by-side of AI coding terminals and orchestrators: CliFleet, cmux, T3 Code, Conductor, Claude Squad and Emdash. Platforms, size, orchestration, remote access, licensing — and where CliFleet loses."
     );
   }
 

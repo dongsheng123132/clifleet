@@ -8,17 +8,15 @@
 
 use std::path::{Path, PathBuf};
 
-/// CliFleet 数据根目录。优先级：
-/// 1. `CLIFLEET_HOME` 环境变量（测试/特殊部署显式指定，隔离验证用）；
-/// 2. `OPENCODEX_HOME` —— v0.5 及更早的环境变量名，保留兼容，老脚本/自检不受改名影响；
-/// 3. exe 旁的 `portable-data/`（绿色包/U 盘场景：数据跟着程序走，不留痕在本机）；
-/// 4. `$HOME/.clifleet`（默认安装形态；首次启动把旧的 `~/.opencodex` 整体迁移过来）。
-/// 任务列表、日志落在这里。
-pub fn app_home() -> PathBuf {
+/// 检测便携/隔离数据目录（不含默认 `$HOME/.clifleet`）。
+/// 命中以下任一即视为便携/隔离模式：
+/// 1. `CLIFLEET_HOME` / `OPENCODEX_HOME` 环境变量显式指定；
+/// 2. exe 旁存在 `portable-data/` 目录（绿色包 / U 盘场景）。
+pub fn portable_home() -> Option<PathBuf> {
     for key in ["CLIFLEET_HOME", "OPENCODEX_HOME"] {
         if let Ok(dir) = std::env::var(key) {
             if !dir.trim().is_empty() {
-                return PathBuf::from(dir);
+                return Some(PathBuf::from(dir));
             }
         }
     }
@@ -26,9 +24,27 @@ pub fn app_home() -> PathBuf {
         if let Some(dir) = exe.parent() {
             let portable = dir.join("portable-data");
             if portable.is_dir() {
-                return portable;
+                return Some(portable);
             }
         }
+    }
+    None
+}
+
+/// 当前是否处于便携/隔离模式。
+pub fn is_portable() -> bool {
+    portable_home().is_some()
+}
+
+/// CliFleet 数据根目录。优先级：
+/// 1. `CLIFLEET_HOME` 环境变量（测试/特殊部署显式指定，隔离验证用）；
+/// 2. `OPENCODEX_HOME` —— v0.5 及更早的环境变量名，保留兼容，老脚本/自检不受改名影响；
+/// 3. exe 旁的 `portable-data/`（绿色包/U 盘场景：数据跟着程序走，不留痕在本机）；
+/// 4. `$HOME/.clifleet`（默认安装形态；首次启动把旧的 `~/.opencodex` 整体迁移过来）。
+/// 任务列表、偏好设置、日志落在这里。
+pub fn app_home() -> PathBuf {
+    if let Some(dir) = portable_home() {
+        return dir;
     }
     let home = std::env::var("USERPROFILE")
         .or_else(|_| std::env::var("HOME"))
@@ -37,6 +53,27 @@ pub fn app_home() -> PathBuf {
     let legacy = Path::new(&home).join(".opencodex");
     migrate_legacy_home(&current, &legacy);
     current
+}
+
+/// 便携模式下的 WebView 用户数据目录；非便携模式返回 None（沿用系统默认目录）。
+/// Windows（WebView2）与 Linux（WebKitGTK）通过 Tauri `data_directory` 绑定到这里，
+/// 确保拔走 U 盘后宿主机 `%LOCALAPPDATA%` / `~/.local/share` 零残留。
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn portable_webview_dir() -> Option<PathBuf> {
+    portable_home().map(|home| home.join("webview-data"))
+}
+
+/// 剪贴板粘贴图片的落盘目录：便携模式落在 `portable-data/tmp-paste`（退出即清），
+/// 安装模式落在系统临时目录 `clifleet-paste`（退出清本进程图 + 24h TTL 兜底）。
+pub fn paste_image_dir() -> PathBuf {
+    resolve_paste_image_dir(portable_home().as_deref(), &std::env::temp_dir())
+}
+
+fn resolve_paste_image_dir(portable: Option<&Path>, temp_dir: &Path) -> PathBuf {
+    match portable {
+        Some(home) => home.join("tmp-paste"),
+        None => temp_dir.join("clifleet-paste"),
+    }
 }
 
 /// 一次性迁移旧数据目录：`~/.opencodex` → `~/.clifleet`。
@@ -128,5 +165,23 @@ pub fn path_prefix() -> String {
         extra.join(sep)
     } else {
         format!("{old}{sep}{}", extra.join(sep))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_paste_image_dir;
+    use std::path::Path;
+
+    #[test]
+    fn paste_dir_stays_inside_portable_home_when_portable() {
+        let p = resolve_paste_image_dir(Some(Path::new("/usb/portable-data")), Path::new("/tmp"));
+        assert_eq!(p, Path::new("/usb/portable-data/tmp-paste"));
+    }
+
+    #[test]
+    fn paste_dir_uses_system_temp_when_installed() {
+        let p = resolve_paste_image_dir(None, Path::new("/tmp"));
+        assert_eq!(p, Path::new("/tmp/clifleet-paste"));
     }
 }

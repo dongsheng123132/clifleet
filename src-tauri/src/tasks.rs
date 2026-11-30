@@ -129,6 +129,18 @@ pub fn reorder_tasks(ids: Vec<String>) -> Result<(), String> {
     write_file(&f)
 }
 
+/// 刷新单个任务的最近打开时间（不改动手动排序权重 order），供「最近使用」排序。
+#[tauri::command]
+pub fn touch_task(id: String) -> Result<i64, String> {
+    let now = now_ms();
+    let mut f = read_file();
+    if let Some(t) = f.tasks.iter_mut().find(|t| t.id == id) {
+        t.last_opened_at = now;
+        write_file(&f)?;
+    }
+    Ok(now)
+}
+
 /// 目录去重键：去尾斜杠 + 小写。与前端 `normDir` 语义一致（跨平台路径大小写不敏感去重）。
 fn norm_dir_key(dir: &str) -> String {
     dir.trim_end_matches(['/', '\\']).to_lowercase()

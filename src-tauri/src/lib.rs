@@ -14,12 +14,13 @@
 
 mod logs;
 mod paths;
+mod prefs;
 mod tasks;
 mod term;
+mod update;
 mod webview2;
 
 use serde::Serialize;
-use tauri::Manager;
 
 /// 启动时探测到的环境信息（前端用）。
 #[derive(Debug, Clone, Serialize)]
@@ -75,6 +76,36 @@ fn cleanup_stale_paste_images(dir: &std::path::Path) {
     }
 }
 
+/// 清掉本进程写出的临时粘贴图片（退出时调用，便携模式下同时顺手删空目录）。
+/// 只删 `image-<pid>-*.png`，不误伤并发运行的其他 CliFleet 实例。幂等、失败静默。
+fn cleanup_own_paste_images(dir: &std::path::Path, pid: u32, remove_if_empty: bool) {
+    if !dir.is_dir() {
+        return;
+    }
+    let prefix = format!("image-{pid}-");
+    if let Ok(rd) = std::fs::read_dir(dir) {
+        for entry in rd.flatten() {
+            let name = entry.file_name();
+            let s = name.to_string_lossy();
+            if s.starts_with(&prefix) && s.ends_with(".png") {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
+    if remove_if_empty {
+        let _ = std::fs::remove_dir(dir);
+    }
+}
+
+fn cleanup_on_exit() {
+    term::close_all();
+    cleanup_own_paste_images(
+        &paths::paste_image_dir(),
+        std::process::id(),
+        paths::is_portable(),
+    );
+}
+
 /// 把系统剪贴板图片写成临时 PNG，返回文件路径供交互式 CLI 读取。
 /// 终端协议没有通用的「把剪贴板位图作为附件」通道，因此采用可跨 CLI 使用的本地文件路径。
 #[tauri::command]
@@ -88,7 +119,7 @@ fn clipboard_read_image() -> Result<String, String> {
         return Err("剪贴板图片为空".into());
     }
 
-    let dir = std::env::temp_dir().join("clifleet-paste");
+    let dir = paths::paste_image_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     cleanup_stale_paste_images(&dir); // 每次粘贴顺带清一次 >24h 的旧图，防临时目录无界膨胀
     let id = NEXT_IMAGE.fetch_add(1, Ordering::Relaxed);
@@ -240,17 +271,33 @@ pub fn run() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Regular);
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.show();
-                let _ = w.set_focus();
+
+            // 主窗口改为 setup 中按配置创建：便携模式下把 WebView 用户数据目录重定向到
+            // portable-data/webview-data，避免在宿主机 %LOCALAPPDATA% / ~/.local/share 留痕。
+            let win_cfg = app
+                .config()
+                .app
+                .windows
+                .first()
+                .cloned()
+                .ok_or("tauri.conf.json 缺少 main 窗口配置")?;
+            #[allow(unused_mut)]
+            let mut builder = tauri::WebviewWindowBuilder::from_config(app, &win_cfg)?;
+            #[cfg(not(target_os = "macos"))]
+            if let Some(dir) = paths::portable_webview_dir() {
+                let _ = std::fs::create_dir_all(&dir);
+                builder = builder.data_directory(dir);
             }
+            let w = builder.build()?;
+            let _ = w.show();
+            let _ = w.set_focus();
             Ok(())
         })
         .on_window_event(|window, event| {
-            // 窗口退出（含点 × 关闭）时杀光所有 PTY 进程树 —— 安全底子，绝不留孤儿。
+            // 窗口退出（含点 × 关闭）时杀光所有 PTY 进程树 + 清本进程临时贴图。
             if let tauri::WindowEvent::Destroyed = event {
                 if window.label() == "main" {
-                    term::close_all();
+                    cleanup_on_exit();
                 }
             }
         })
@@ -269,7 +316,11 @@ pub fn run() {
             tasks::upsert_task,
             tasks::remove_task,
             tasks::reorder_tasks,
+            tasks::touch_task,
             tasks::import_workspaces,
+            prefs::get_prefs,
+            prefs::save_prefs,
+            update::check_update,
             logs::app_log,
         ])
         .build(tauri::generate_context!())
@@ -277,7 +328,33 @@ pub fn run() {
         .run(|_app, event| {
             // 事件循环退出（Cmd+Q / 最后一个窗口关掉后的 RunEvent::Exit 等）再兜底一次。
             if let tauri::RunEvent::Exit = event {
-                term::close_all();
+                cleanup_on_exit();
             }
         });
+}
+
+#[cfg(test)]
+mod paste_cleanup_tests {
+    use super::cleanup_own_paste_images;
+
+    #[test]
+    fn removes_only_own_pid_images_and_prunes_empty_portable_dir() {
+        let dir = std::env::temp_dir().join(format!("clifleet-paste-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let mine = dir.join("image-4242-0.png");
+        let other = dir.join("image-9999-0.png");
+        std::fs::write(&mine, b"png").unwrap();
+        std::fs::write(&other, b"png").unwrap();
+
+        cleanup_own_paste_images(&dir, 4242, true);
+        assert!(!mine.exists());
+        assert!(other.exists());
+        assert!(dir.is_dir(), "directory with other process file must remain");
+
+        cleanup_own_paste_images(&dir, 9999, true);
+        assert!(!other.exists());
+        assert!(!dir.exists(), "empty portable paste dir should be pruned");
+    }
 }

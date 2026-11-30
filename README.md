@@ -36,26 +36,26 @@ Real screenshot: `claude` in tab 1, `codex` in tab 2, same project folder. Switc
 
 Most agent terminals (cmux, CliDeck, Warp, the official Codex app) bundle an agent, an editor or a web dashboard — and several need Node, a browser tab, or a localhost server to run. CliFleet is deliberately **just the shell**:
 
-- **Nothing underneath.** One native binary (Tauri 2, ~3 MB, reuses the system WebView). No Node runtime, no background server, no `localhost:4000` tab.
-- **Portable by default.** Keep data next to the exe (`portable-data/`) and the whole thing lives on a USB stick — no admin rights, no installer, no traces on a shared machine.
-- **It never touches your configuration.** No telemetry, no env injection, no rewriting `~/.claude` or your CLI configs. Your agents don't know it's there.
+- **Nothing underneath.** Native Tauri 2 binary (~2–3 MB on macOS/Windows reusing the system WebView; ~80 MB Linux AppImage). No Node runtime, no background server, no `localhost:4000` tab.
+- **Truly portable.** Keep `portable-data/` next to the exe and tasks, preferences (`prefs.json`), WebView data (Windows/Linux) and temporary paste images all stay on the USB stick — no admin rights, no installer, cleaned up on exit.
+- **It never touches your configuration.** No telemetry, no model or proxy env injection, no rewriting `~/.claude` or your CLI configs. Your agents don't know it's there.
 
-If you want built-in orchestration — automatic hand-offs between agents, mobile remote, cost dashboards — CliDeck or Conductor already do that, and they do it well. CliFleet only gives you the window, and stays out of the way.
+If you want built-in orchestration — multi-agent subagents, structured diffs, optional worktrees, PR review — T3 Code, CliDeck or Conductor already do that well. CliFleet only gives you the window, and stays out of the way.
 
-Honest side-by-side with the neighbours (cmux, Conductor, Claude Squad, Emdash), including where CliFleet loses: **[/compare](https://clifleet.vercel.app/compare)**.
+Honest side-by-side with the neighbours (cmux, T3 Code, Conductor, Claude Squad, Emdash), including where CliFleet loses: **[/compare](https://clifleet.vercel.app/compare)**.
 
 ## Highlights
 
-- **🗂️ Folder-based projects** — one folder per project on the left; pick a folder and it becomes a project. Click the path to copy it, or open the folder in your file explorer.
-- **🖥️ Real multi-terminal tabs** — each tab is a real PTY (`portable_pty`) rendered by xterm.js with **WebGL**, smooth under high-frequency TUI repaints. Switching tabs/projects keeps processes running. Closing a terminal **kills the whole child-process tree** — no orphaned `pwsh`/`claude` processes piling up.
-- **🔔 Knows which tab needs you** — output in a background tab lights a small dot; a terminal bell lights a red dot and bounces the dock / flashes the taskbar when the window is behind. Clicking the tab clears it. No more polling five tabs to find the one that finished.
-- **🧷 Remembers your layout** — each project reopens with the same tabs and the same active tab (up to 8). Closing every tab on purpose clears the record, so "start clean" is one gesture away.
-- **⌨️ Shortcuts that don't fight the shell** — macOS `⌘T` `⌘W` `⌘⇧[` `⌘⇧]` `⌘1…9`; Windows/Linux `Ctrl+Shift+T` `Ctrl+Shift+W` `Ctrl+Tab` `Ctrl+1…9`. Everything the shell owns (`Ctrl+T`, `Ctrl+W`, `⌘C`, `Ctrl+Shift+C`…) still reaches the PTY, and shortcuts step aside while you type in an inline field.
+- **🗂️ Folder-based projects + instant search** — one folder per project on the left; filter by name or path in real time (`Enter` to jump, `Esc` to clear) and toggle between pinned order and recently used. Click the path to copy it, or open it in your file explorer.
+- **🖥️ Real multi-terminal tabs (single WebGL lease)** — each tab is a real PTY (`portable_pty`) rendered by xterm.js with a single active **WebGL** lease (disposed on tab/project switch, preventing `contextlost`). Switching tabs/projects keeps processes running; closing a terminal **kills the whole child-process tree**.
+- **🔎 Everyday terminal essentials** — **OSC window titles** update tabs automatically, **exit state & one-click restart** (`Enter` or click to respawn an exited shell in place), **in-terminal search** (`⌘F` on macOS / `Ctrl+Shift+F` on Windows & Linux), and **clickable `http(s)` links** that open in your system browser.
+- **🔔 Knows which tab needs you** — output in a background tab lights a small dot; a terminal bell lights a red dot and bounces the dock / flashes the taskbar when the window is behind. Clicking the tab clears it.
+- **🧷 Remembers your layout** — each project reopens with the same tabs and the same active tab (up to 8), stored in `prefs.json` alongside your other preferences. Closing every tab on purpose clears the record.
+- **⌨️ Shortcuts that don't fight the shell** — macOS `⌘T` `⌘W` `⌘F` `⌘⇧[` `⌘⇧]` `⌘1…9`; Windows/Linux `Ctrl+Shift+T` `Ctrl+Shift+W` `Ctrl+Shift+F` `Ctrl+Tab` `Ctrl+1…9`. Shell keys (`Ctrl+T`, `Ctrl+W`, `Ctrl+F`, `⌘C`, `Ctrl+Shift+C`…) still reach the PTY.
 - **⚡ Works with your CLIs** — PATH fallback dirs (npm global, `~/bin`, homebrew…) are **appended, never prepended**, so your preferred CLI implementations keep priority. `claude` / `codex` just work.
-- **⌨️ Terminal that's actually usable** — Ctrl/Cmd+C copy with selection, Ctrl+V / Shift+Insert / right-click paste, select-to-copy, adjustable font (`Ctrl ±`), drag & drop files/folders to insert paths, and a soft reset (`Ctrl+Shift+R`) that clears TUI crash residue (mouse garbage, screen artifacts, lost cursor) without touching your shell.
-- **🚀 Custom quick commands** — launch your favorite CLIs with one click; add, rename, or remove buttons (stored locally).
-- **🫳 Drag to drop paths** — drag a file / image / folder into the terminal and its real path is typed into the command line.
-- **🪶 Portable** — ~3 MB binary (size-first Rust profile: `opt-level=z` + LTO + strip), reusing the system WebView (no bundled Chromium). Data follows the exe (`portable-data/`) or stays in `~/.clifleet`.
+- **⌨️ Terminal that's actually usable** — Ctrl/Cmd+C copy with selection, Ctrl+V / Shift+Insert / right-click paste, select-to-copy, adjustable font (`Ctrl ±`), drag & drop files/folders to insert paths, and a soft reset (`Ctrl+Shift+R`) that clears TUI crash residue without touching your shell.
+- **🚀 Custom quick commands & manual update check** — launch your favorite CLIs with one click; click the version badge to check for updates on demand (zero background network requests).
+- **🪶 Portable** — ~2–3 MB on macOS/Windows (size-first Rust profile: `opt-level=z` + LTO + strip; ~80 MB Linux AppImage). Data follows the exe (`portable-data/`) or stays in `~/.clifleet`.
 
 ## Install
 
@@ -153,7 +153,9 @@ Two layers, no sidecar: **React (WebView) ⟷ Tauri 2 (Rust)**.
 Data root (first match wins): `CLIFLEET_HOME` env → `portable-data/` next to the exe (portable/U-Disk) → `~/.clifleet`.
 
 - `<data root>/tasks.json` — project list
+- `<data root>/prefs.json` — preferences (language, sidebar state, font size, quick commands, per-project tab layout)
 - `<data root>/logs/clifleet.jsonl` — local bug log (purely local, never uploaded)
+- `<data root>/webview-data/` & `tmp-paste/` — portable mode only (WebView cache on Windows/Linux and temp paste images cleaned on exit)
 
 Upgrading from v0.5 (formerly OpenCodex)? The old `~/.opencodex` folder and `OPENCODEX_HOME` variable are still honoured; `~/.opencodex` is moved to `~/.clifleet` on first launch.
 

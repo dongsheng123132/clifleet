@@ -22,8 +22,22 @@ export type KeyLike = {
 /** null = 不拦截，交给 xterm 按原样发给 PTY。 */
 export type TermKeyAction = "paste" | "copy" | "swallow" | "fontUp" | "fontDown" | "fontReset" | "softReset";
 
-/** 应用级快捷键动作（标签管理）。null = 不是应用快捷键，原样交给终端/浏览器。 */
-export type AppKeyAction = "newTab" | "closeTab" | "nextTab" | "prevTab" | "tab1" | "tab2" | "tab3" | "tab4" | "tab5" | "tab6" | "tab7" | "tab8" | "tab9";
+/** 应用级快捷键动作（标签管理 + 终端内搜索）。null = 不是应用快捷键，原样交给终端/浏览器。 */
+export type AppKeyAction =
+  | "newTab"
+  | "closeTab"
+  | "nextTab"
+  | "prevTab"
+  | "find"
+  | "tab1"
+  | "tab2"
+  | "tab3"
+  | "tab4"
+  | "tab5"
+  | "tab6"
+  | "tab7"
+  | "tab8"
+  | "tab9";
 
 /** 按 UA 判平台：WebView2 带 "Windows"，WKWebView 带 "Macintosh"，WebKitGTK 带 "X11; Linux"。 */
 export function detectHostOs(ua: string): HostOs {
@@ -63,13 +77,13 @@ export function termKeyAction(e: KeyLike, os: HostOs, hasSelection: boolean): Te
 }
 
 /**
- * 应用级标签快捷键（不是终端内快捷键，交给 TermPanel 的 window 监听）。
+ * 应用级标签/搜索快捷键（不是终端内快捷键，交给 TermPanel 的 window 监听）。
  *
- * - macOS：Cmd+T 新建、Cmd+W 关闭、Cmd+Shift+[ / ] 切换、Cmd+1..9 跳标签。
- * - Windows / Linux：Ctrl+Shift+T 新建、Ctrl+Shift+W 关闭、Ctrl+Tab / Ctrl+Shift+Tab 切换、Ctrl+1..9 跳标签。
+ * - macOS：Cmd+T 新建、Cmd+W 关闭、Cmd+F 搜索、Cmd+Shift+[ / ] 切换、Cmd+1..9 跳标签。
+ * - Windows / Linux：Ctrl+Shift+T 新建、Ctrl+Shift+W 关闭、Ctrl+Shift+F 搜索、Ctrl+Tab / Ctrl+Shift+Tab 切换、Ctrl+1..9 跳标签。
  *
- * 刻意保持「窄」：Ctrl+T / Ctrl+W（Windows）与 Cmd+C/V 等一律返回 null，
- * 继续原样进 PTY（比如 Claude Code 的 Ctrl+T、shell 的 Ctrl+W 删词）。
+ * 刻意保持「窄」：Ctrl+T / Ctrl+W / Ctrl+F（Windows/Linux）与 Cmd+C/V 等一律返回 null，
+ * 继续原样进 PTY（比如 Claude Code 的 Ctrl+T、shell 的 Ctrl+W 删词、readline/vim 的 Ctrl+F）。
  */
 export function appKeyAction(e: KeyLike, os: HostOs): AppKeyAction | null {
   const k = e.key.toLowerCase();
@@ -79,6 +93,7 @@ export function appKeyAction(e: KeyLike, os: HostOs): AppKeyAction | null {
     if (!e.metaKey || e.ctrlKey || e.altKey) return null;
     if (k === "t") return "newTab";
     if (k === "w") return "closeTab";
+    if (!e.shiftKey && k === "f") return "find";
     // Cmd+Shift+[ / ]：美式键盘在 Shift 下 key 会变成 "{" / "}"，两种都认
     if (e.shiftKey && (k === "[" || k === "{")) return "prevTab";
     if (e.shiftKey && (k === "]" || k === "}")) return "nextTab";
@@ -91,6 +106,7 @@ export function appKeyAction(e: KeyLike, os: HostOs): AppKeyAction | null {
   if (e.shiftKey) {
     if (k === "t") return "newTab";
     if (k === "w") return "closeTab";
+    if (k === "f") return "find";
     if (k === "tab") return "prevTab";
     // Ctrl+Shift+C/V 等复制粘贴键必须原样进 PTY / 交给 termKeyAction
     return null;

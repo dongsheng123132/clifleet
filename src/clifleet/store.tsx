@@ -20,7 +20,7 @@ type Action =
   | { type: "upsert"; task: Task }
   | { type: "remove"; id: string }
   | { type: "reorder"; ids: string[] }
-  | { type: "activate"; id: string };
+  | { type: "activate"; id: string; now: number };
 
 function reducer(state: State, a: Action): State {
   switch (a.type) {
@@ -54,7 +54,11 @@ function reducer(state: State, a: Action): State {
       return { ...state, tasks };
     }
     case "activate":
-      return { ...state, activeId: a.id };
+      return {
+        ...state,
+        activeId: a.id,
+        tasks: state.tasks.map((t) => (t.id === a.id ? { ...t, last_opened_at: a.now } : t)),
+      };
     default:
       return state;
   }
@@ -105,7 +109,8 @@ export function WorkbenchProvider({ children }: { children: React.ReactNode }) {
       // 同文件夹已有项目则激活不新建 —— 更符合「选文件夹」直觉
       const existing = state.tasks.find((t) => normDir(t.dir) === proj);
       if (existing) {
-        dispatch({ type: "activate", id: existing.id });
+        dispatch({ type: "activate", id: existing.id, now });
+        void invoke("touch_task", { id: existing.id }).catch(() => {});
         return;
       }
       const id = `sess-${taskIdFromDir(dir)}-${++seq.current}`;
@@ -152,7 +157,10 @@ export function WorkbenchProvider({ children }: { children: React.ReactNode }) {
     [state.tasks],
   );
 
-  const activate = useCallback((id: string) => dispatch({ type: "activate", id }), []);
+  const activate = useCallback((id: string) => {
+    dispatch({ type: "activate", id, now: Date.now() });
+    void invoke("touch_task", { id }).catch(() => {});
+  }, []);
 
   return (
     <WorkbenchCtx.Provider
