@@ -6,6 +6,8 @@
 
 **Maintainer / Author：He Fangsheng (贺方升 / 贺去病; also known as Dosen) · [hequbing.com](https://www.hequbing.com)**
 
+本项目的官网卡片：[CliFleet](https://www.hequbing.com/#p-opencodex)
+
 **English** · [简体中文](./README.zh.md)
 
 ### A ~3 MB native workbench for running several AI coding CLIs side by side — one folder, many agents, all alive.
@@ -164,3 +166,13 @@ Upgrading from v0.5 (formerly OpenCodex)? The old `~/.opencodex` folder and `OPE
 [MIT](./LICENSE). No bundled keys, billing, activation, or telemetry — a pure local tool.
 
 > "Claude" / "Claude Code" are trademarks of Anthropic; "Codex" is a trademark of OpenAI. Other CLIs (Gemini CLI, Aider, opencode) belong to their respective owners. CliFleet is an independent open-source project, not affiliated with or endorsed by any of them, and only runs the AI CLIs and model endpoints you configure yourself.
+
+<!-- xlink:related -->
+
+## 相关项目
+
+- [U-DSH 便携版](https://github.com/dongsheng123132/u-dsh-deepseek-harness-portable): 解压即用、免安装的 DeepSeek Harness：Windows 与 macOS 同一支盘，会话与配置跟着文件夹走，不写系统盘；内置设备钱包额度，首次启动不需要自己配 Key。
+- [Harness Doctor](https://github.com/dongsheng123132/harness-doctor): 只读检查 DSH、Claude Code、Codex 与 OpenClaw 的路径、版本和环境，生成脱敏支持包。
+- [AI 优化大师](https://github.com/dongsheng123132/ai-optimize-master): 审计同时安装的多个 AI 工具的技能目录：同名重复、断链引用、过期配置。只读扫描、改动可回滚。
+
+全部项目见[官网项目索引](https://www.hequbing.com/#p-opencodex)。
