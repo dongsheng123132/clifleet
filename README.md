@@ -6,7 +6,7 @@
 
 **Maintainer / Author：He Fangsheng (贺方升 / 贺去病; also known as Dosen) · [hequbing.com](https://www.hequbing.com)**
 
-本项目的官网卡片：[CliFleet](https://www.hequbing.com/#p-opencodex)
+本项目在官网的专页：[CliFleet](https://www.hequbing.com/projects/opencodex)
 
 **English** · [简体中文](./README.zh.md)
 
@@ -175,4 +175,3 @@ Upgrading from v0.5 (formerly OpenCodex)? The old `~/.opencodex` folder and `OPE
 - [Harness Doctor](https://github.com/dongsheng123132/harness-doctor): 只读检查 DSH、Claude Code、Codex 与 OpenClaw 的路径、版本和环境，生成脱敏支持包。
 - [AI 优化大师](https://github.com/dongsheng123132/ai-optimize-master): 审计同时安装的多个 AI 工具的技能目录：同名重复、断链引用、过期配置。只读扫描、改动可回滚。
 
-全部项目见[官网项目索引](https://www.hequbing.com/#p-opencodex)。
